@@ -3,7 +3,7 @@ function [ img , hdr ] = readBruker(pathScan)
 
 
 % READBRUKER: Load Bruker format MRI data.
-%
+% Authors: Festus Slade
 % This function reads image data stored in the Bruker format and returns it
 % as an array along with the header information. It supports various Bruker
 % versions and data types.

@@ -19,6 +19,7 @@ function [level,bw] = thresh_tool(im,cmap,defaultLevel) %mainfunction
 %   x = imread('rice.png');
 %   lev = thresh_tool(x);
 %
+% Authors: Festus Slade
 % Future Refactor Suggestions:
 % - Separate the GUI setup, event handling, and image processing into
 %   distinct functions to improve readability and maintainability.
