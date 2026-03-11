@@ -19,12 +19,13 @@ directory_pre_all=pwd;
 %-----------------------------------------------------------------%
 %                    Data Loading- Select study                   %
 %-----------------------------------------------------------------%
+% Prompt the user to select the directory containing the CEST MRI data.
 directory=uigetdir('','Select acquisition directory');
 
+% Prompt the user to choose the transfer sign for the analysis.
 but_sign_st = questdlg('Choose transfer sign','','+','-','+');
 if strcmp(but_sign_st,'+')
     sign_st=1;
-    
     flag_integral=0;
 end
 if strcmp(but_sign_st,'-')
@@ -32,34 +33,35 @@ if strcmp(but_sign_st,'-')
     flag_integral=1;
 end
 
+% Ask the user for the R2 factor and regularisation weight to use in the analysis.
 R2factor=str2num(char(inputdlg('Which R2 factor to suppress noisy Z-spectra?' ,'',1, {'0.9'} )));
 reg_weight=str2num(char(inputdlg('Which reg factor?' ,'',1, {'0.99'} )));
 
-
+% Determine if the user wants to calculate the ratio between two contrast pools.
 flag_ratio=0;
 but_ratio= questdlg('Do you want to calculate the ratio beetween two contrast pools?','','Yes','No','No');
 if strcmp(but_ratio,'Yes')
     flag_ratio=1;
 end
 
-
 cd(directory);
 
+% Check if a morphological reference is available and load it if present.
 but_morpho= questdlg('Do you have a morphological reference?','','Yes','No','No');
 if strcmp(but_morpho,'Yes')
-directory_morph=uigetdir('','Select the folder(number) where the anatomical reference is stored');
-[img_morph , hdr_morph ] = readBruker(directory_morph);
-img_morph=img_morph./hdr_morph.slope;
-size_x=hdr_morph.size_xy(1);
-size_y=hdr_morph.size_xy(2);
-image=double(img_morph);
+    directory_morph=uigetdir('','Select the folder(number) where the anatomical reference is stored');
+    [img_morph , hdr_morph ] = readBruker(directory_morph);
+    img_morph=img_morph./hdr_morph.slope;
+    size_x=hdr_morph.size_xy(1);
+    size_y=hdr_morph.size_xy(2);
+    image=double(img_morph);
 end
 
 %%
 %-----------------------------------------------------------------%
 %                  Select file in study                           %
 %-----------------------------------------------------------------%
-
+% Prompt the user to select the directory containing the CEST pre image.
 directory_scan=uigetdir('','Select the folder(number) where the CEST pre image is stored');
 [img_pre , hdr_pre ] = readBruker(directory_scan);
 img_pre=img_pre./hdr_pre.slope;
@@ -72,10 +74,9 @@ cd(directory);
 x=hdr_pre.freq_list';
 num_ppm=hdr_pre.num_ppm;
 
-
-
+% If no morphological reference is provided, use the last slice of the pre image.
 if strcmp(but_morpho,'No')
-img_morph=image_zpre(:,:,end);
+    img_morph=image_zpre(:,:,end);
 end
 [size_x size_y, size_z]=size(img_morph);
 image=double(img_morph);
@@ -83,8 +84,7 @@ image=double(img_morph);
 %-----------------------------------------------------------------%
 %                  Background Segmentation                        %
 %-----------------------------------------------------------------%
-
-
+% Use a thresholding tool to segment the background from the morphological image.
 [level,image_seg]=thresh_tool(mat2gray(image),'gray');
 image_morph=image_seg;
 image_seg=immultiply(image_seg,image);
@@ -95,15 +95,14 @@ if size_x ~= size_y
 end
 title('SEGMENTED MORPHOLOGICAL IMAGE');
 
-
 %----------------------------------------------------------------%
 %                        ROIs selection                          %
 %----------------------------------------------------------------%
-
+% Determine if the user has a pre-existing ROIs file or if they need to manually select ROIs.
 flag_roi = questdlg('Do you have a ROIs file?','','Yes','No','No');
 
 if strcmp(flag_roi,'Yes')
-    
+    % Load the existing ROIs from a file.
     close(h_seg);
     [file_m, path_m]=uigetfile('*.mat','ROIs matlab file');
     cd(path_m);
@@ -115,7 +114,7 @@ if strcmp(flag_roi,'Yes')
         image_roi=image_roi+mask_slice_roi(:,:,i);
     end
     
-    
+    % Display the previously selected ROIs.
     h_letta=figure, imshow(image_seg, [min(image_seg(:)), max(image_seg(:))] );
     colormap gray
     freezeColors
@@ -126,7 +125,7 @@ if strcmp(flag_roi,'Yes')
     title('PREVIOUSLY SELECTED ROI');
     
 else
-    
+    % Manually select ROIs if no file is provided.
     num_roi=str2num(char(inputdlg('How many ROIs do you want to select?' ,'',1 )));
     close(h_seg);
     image_roi=zeros(size_x, size_y, 1);
@@ -138,7 +137,6 @@ else
     title('Select ROIs')
     
     for i=1:num_roi
-        
         if i>1
             title(['Select ROIs - ROI ', num2str(i)])
         end
@@ -156,17 +154,14 @@ else
         image_roi=image_roi+image_pro;
         mask_slice_roi(:,:,i)=BW2;
         clear image_pro BW2 x_p y_p cx cy;
-        
     end
     
     title('MANUALLY SELECTED ROI');
     saveas(h_roi,'manual_roi_selected_slice.tif');
     save('mask_slice_roi.mat', 'image_seg', 'mask_slice_roi', 'num_roi');
-    
-    
-    
 end
 
+% Resize the ROI and segmented images to match the pre image dimensions.
 image_roi=imresize(image_roi,[size_zx, size_zy],'bilinear');
 image_seg=imresize(image_seg,[size_zx, size_zy],'bilinear');
 image=imresize(image,[size_zx, size_zy],'bilinear');
@@ -181,20 +176,16 @@ end
 mask_roi(mask_roi>=0.5)=1;
 mask_roi(mask_roi<0.5)=0;
 
-
 %%
 %-------------------------------------------------------------------%
 %                    Mean spectra calculation                       %
 %-------------------------------------------------------------------%
-
+% Calculate the mean Z-spectra for each ROI.
 [var1,var2]=max(x);
 cont_mean=1;
 flag=0;
 
-
 D=zeros(size_f,size_zx,size_zy);
-
-
 
 for cont_f=1:size_f
     for cont_i=1:size_zx
@@ -204,11 +195,8 @@ for cont_f=1:size_f
     end
 end
 
-
-
 for cont_r=1:num_roi
     for cont_f=1:size_f
-        
         Zpre=immultiply(squeeze(image_zpre(:,:,cont_f)),mask_roi(:,:,cont_r));
         Zmean_pre(cont_r,cont_f)=mean(Zpre(:));
     end
@@ -233,10 +221,9 @@ for cont_r=1:num_roi
     Mz_corr_pre(cont_r,:) =([fliplr(y_abscissa_neg_pre),fnval(cs_pre,min_absc_pre),y_abscissa_pos_pre]);
     xcorr(cont_r,:)=([fliplr(abscissa_neg),0.0,abscissa_pos]);
     MZ(cont_r,:)=([fliplr(y_abscissa_neg),fnval(cs_pre,0),y_abscissa_pos]);
-    
 end
 
-
+% Create a directory for results and plot the Z-spectra and ST% for each ROI.
 cd(directory);
 mkdir('Results')
 cd('Results');
@@ -245,7 +232,6 @@ colors = distinguishable_colors(size_f);
 h1=figure
 
 for cont_r=1:num_roi
-    
     hold on
     xlabel('Sat. offset, ppm','Fontname','axial','Fontsize',16);
     ylabel('Normalized Intensity Values, a.u.','Fontname','axial','Fontsize',16);
@@ -254,25 +240,19 @@ for cont_r=1:num_roi
     ylim([0 1.05])
     xlim([ min(x) max(x)])
     Legend{cont_r}=num2str(cont_r);
-    
 end
 legend(Legend)
 legend('Location','SouthEast')
-% h2=figure('Position', get(0, 'Screensize'));
+
 h2=figure
 for cont_r=1:num_roi
-    
     hold on
-    
     plot(abscissa_pos, diff_ST_pre(cont_r,:)*100,'LineWidth',2,'Color',[colors(cont_r,:)])
-    % axis([-Inf Inf]);
-    
     xlabel('Sat. offset, ppm','Fontname','axial','Fontsize',16);
     ylabel('ST%','Fontname','axial','Fontsize',16);
-    % title(['ST% PRE. Slice:' num2str(E(i)) ' ROI:' num2str(cont_r)]);
     title(['ST%'])
 end
-%
+
 legend(Legend)
 legend('Location','NorthEast')
 
@@ -281,6 +261,7 @@ saveas(h1,[num2str(init1) '_zeta-spectra.jpeg']);
 saveas(h2,[num2str(init1) '_ST.fig']);
 saveas(h2,[num2str(init1) '_ST.jpeg']);
 
+% Determine the maximum position for ST% calculation.
 diff1=max(diff_ST_pre,[],1);
 index = find( diff( sign( diff([0; diff1(:); 0]) ) ) < 0 );
 max_pos=index(find(index>0));
@@ -293,7 +274,7 @@ end
 %-----------------------------------------------------------------%
 %                       pixelwise analysis                        %
 %-----------------------------------------------------------------%
-
+% Perform pixelwise analysis to calculate ST% and other metrics.
 st_ppm=str2num(char(inputdlg('At which ppm do you want to calculate ST?' ,'',1, {num2str(max_pos1)} )));
 if flag_ratio==1
     st_ppm2=str2num(char(inputdlg('At which ppm do you want to calculate the second ST?' ,'',1, {num2str(max_pos2)} )));
@@ -315,7 +296,6 @@ image_r2=zeros(size_zx,size_zy);
 image_max_map=zeros(size_zx,size_zy);
 image_local_max_map=zeros(size_zx,size_zy);
 
-
 size_xy_cont=0;
 for cont_i=1:size_zx
     for cont_j=1:size_zy
@@ -323,7 +303,6 @@ for cont_i=1:size_zx
         size_xy_cont=size_xy_cont+1;
         clear C
         if image_morph(cont_i,cont_j)>0
-            
             for h=1:size_D(1)
                 C(h,1)=x(h);
                 C(h,2)=D(h,cont_i,cont_j);
@@ -351,10 +330,7 @@ for cont_i=1:size_zx
             if flag_ratio==1
                 image_ST2(cont_i,cont_j)=1-((fnval(cs,st_ppm2+min_absc)/fnval(cs,-st_ppm2+min_absc)))^(sign_st);
             end
-            
-            
         else
-            
             image_zero(cont_i,cont_j)=-300;
             image_ST(cont_i,cont_j)=0;
             
@@ -364,55 +340,53 @@ for cont_i=1:size_zx
             image_r2(cont_i,cont_j)=0;
         end
         clear cs;
-        
     end
 end
 close(id_elab);
 
+% If ratio calculation is enabled, calculate pH based on the ratio.
 flag_pH=0;
 if flag_ratio==1
-but_pH= questdlg('Do you want to calculate pH?','','Yes','No','No');
-if strcmp(but_pH,'Yes')
-    flag_pH=1;
-    [filepar,pathpar] = uigetfile('*.txt','Select the file with the parameter of the pH calibration curve');
-    fid_par=fopen([pathpar filepar] ,'r');
-    par_ratio=fscanf(fid_par,'%f', 14);
-    cut_off_ST=par_ratio(1:2);
-    fclose(fid_par);
-end
+    but_pH= questdlg('Do you want to calculate pH?','','Yes','No','No');
+    if strcmp(but_pH,'Yes')
+        flag_pH=1;
+        [filepar,pathpar] = uigetfile('*.txt','Select the file with the parameter of the pH calibration curve');
+        fid_par=fopen([pathpar filepar] ,'r');
+        par_ratio=fscanf(fid_par,'%f', 14);
+        cut_off_ST=par_ratio(1:2);
+        fclose(fid_par);
+    end
 end
 image_ST(image_r2<R2factor)=0;
 if flag_ratio==1;
-  image_ST2(image_r2<R2factor)=0;
+    image_ST2(image_r2<R2factor)=0;
 
-
-for cont_i=1:size_zx
-    for cont_j=1:size_zy
-        if image_morph(cont_i,cont_j)>0
-            if (image_ST(cont_i,cont_j) > 0 && image_ST2(cont_i,cont_j) > 0 )
-                image_ratio(cont_i,cont_j)=((1-image_ST(cont_i,cont_j))*image_ST2(cont_i,cont_j))/((1-image_ST2(cont_i,cont_j))*image_ST(cont_i,cont_j));
-            else
-                image_ratio(cont_i,cont_j)=-1;
-            end
-            
-            if flag_pH==1
-                if (image_ST(cont_i,cont_j) > cut_off_ST(1) && image_ST2(cont_i,cont_j) > cut_off_ST(2) )
-                    
-                    image_pH(cont_i,cont_j)=((par_ratio(3)*image_ratio(cont_i,cont_j))+par_ratio(4));
-                    
+    for cont_i=1:size_zx
+        for cont_j=1:size_zy
+            if image_morph(cont_i,cont_j)>0
+                if (image_ST(cont_i,cont_j) > 0 && image_ST2(cont_i,cont_j) > 0 )
+                    image_ratio(cont_i,cont_j)=((1-image_ST(cont_i,cont_j))*image_ST2(cont_i,cont_j))/((1-image_ST2(cont_i,cont_j))*image_ST(cont_i,cont_j));
                 else
-                    image_pH(cont_i,cont_j)=-1;
+                    image_ratio(cont_i,cont_j)=-1;
+                end
+                
+                if flag_pH==1
+                    if (image_ST(cont_i,cont_j) > cut_off_ST(1) && image_ST2(cont_i,cont_j) > cut_off_ST(2) )
+                        image_pH(cont_i,cont_j)=((par_ratio(3)*image_ratio(cont_i,cont_j))+par_ratio(4));
+                    else
+                        image_pH(cont_i,cont_j)=-1;
+                    end
                 end
             end
         end
     end
 end
-end
+
 %%
 %-------------------------------------------------------%
 %                  maps visualization                   %
 %-------------------------------------------------------%
-
+% Visualise the calculated maps for zero shift, R2, ST%, and optionally ratio and pH.
 load('cest_colormap','mycmap')
 cd(directory);
 cd('Results');
@@ -442,7 +416,6 @@ title(['R2 map on morphological image'])
 saveas(h_r2,[num2str(init1) '_R2_map.jpg']);
 savefig(h_r2,[num2str(init1) '_R2_map.fig']);
 
-
 h_st=figure, imshow(image_seg, []);
 colormap jet
 freezeColors
@@ -455,10 +428,7 @@ title(['ST% superimposed on morphological image at ', num2str(st_ppm), ' ppm' ])
 saveas(h_st,[num2str(init1) '_ST_map_' num2str(st_ppm) '_ppm' '.jpg']);
 savefig(h_st,[num2str(init1) '_ST_map_' num2str(st_ppm) '_ppm' '.fig']);
 
-
-
 if flag_ratio==1
-    
     h_st=figure, imshow(image_seg, []);
     colormap gray
     freezeColors
@@ -483,34 +453,28 @@ if flag_ratio==1
     saveas(h_ratio_r2,[num2str(init1) '_ratio_map_' num2str(st_ppm) '_' num2str(st_ppm2) '_ppm' '.jpg']);
     savefig(h_ratio_r2,[num2str(init1) '_ratio_map_' num2str(st_ppm) '_' num2str(st_ppm2) '_ppm' '.fig']);
     
-    
     if flag_pH==1
-    
-    load('iopa_pH_map','pHmap')
-    
-    h_st_pH=figure, imshow(image_seg, []);
-    colormap gray
-    freezeColors
-    hold on
-    H=imshow(immultiply(image_pH,image_roi),[5 8])
-    set(h_st_pH,'Colormap',pHmap)
-    set(h, 'AlphaData', (image_pH>0).*0.7);
-    colorbar
-    title(['pH map superimposed on morphological image' ])
-    saveas(h_st_pH,[num2str(init1) '_pH_map_' num2str(st_ppm) '_' num2str(st_ppm2) '_ppm' '.jpg']);
-    savefig(h_st_pH,[num2str(init1) '_pH_map_' num2str(st_ppm) '_' num2str(st_ppm2) '_ppm' '.fig']);
-    
+        load('iopa_pH_map','pHmap')
+        
+        h_st_pH=figure, imshow(image_seg, []);
+        colormap gray
+        freezeColors
+        hold on
+        H=imshow(immultiply(image_pH,image_roi),[5 8])
+        set(h_st_pH,'Colormap',pHmap)
+        set(h, 'AlphaData', (image_pH>0).*0.7);
+        colorbar
+        title(['pH map superimposed on morphological image' ])
+        saveas(h_st_pH,[num2str(init1) '_pH_map_' num2str(st_ppm) '_' num2str(st_ppm2) '_ppm' '.jpg']);
+        savefig(h_st_pH,[num2str(init1) '_pH_map_' num2str(st_ppm) '_' num2str(st_ppm2) '_ppm' '.fig']);
+    end
 end
-    
-end
-
-
-
 
 %%
 %------------------------------------------------------------------------------------%
 %                                statistics calculation                              %
 %------------------------------------------------------------------------------------%
+% Calculate and save statistics for each ROI.
 cd(directory);
 cd('Results')
 fileout=['results.txt']
@@ -549,12 +513,10 @@ for h=1:num_roi
     clear vect;
     cont_roi=1;
     
-    
     image_roi_st1=mask_roi(:,:,h).*image_ST;
     vect1=sort(image_roi_st1(image_roi_st1>0));
     
     if flag_ratio==1
-        
         image_roi_st3=mask_roi(:,:,h).*image_ST2;
         vect3=sort(image_roi_st3(image_roi_st3>0));
         image_roi_st5=mask_roi(:,:,h).*image_ratio;
@@ -566,10 +528,8 @@ for h=1:num_roi
         end
     end
     
-    
     image_roi_st13=mask_roi(:,:,h).*image_zero;
     vect13=sort(image_roi_st13(image_roi_st13~=0));
-    
     
     disp(['ROI ' num2str(h) ])
     disp(['MEAN ST ' num2str(st_ppm) ' ppm = ' num2str((mean(vect1)*100))])
@@ -613,9 +573,7 @@ for h=1:num_roi
             fprintf(fid,'\n');
             fprintf(fid,['SD pH = ' num2str((std(double(vect7))))]);
             fprintf(fid,'\n');
-            
         end
-        
     end
     
     fprintf(fid,['MEAN zero shift = ' num2str((mean(vect13)))]);
@@ -627,10 +585,9 @@ for h=1:num_roi
     clear vect5; clear vect6; clear vect7; clear vect8;
     clear vect9; clear vect10; clear vect11; clear vect12;
     clear vect13;
-    
-    
 end
 fprintf(fid,'----------------------------------------------------------------\n');
 fclose(fid);
 
+% Save the calculated variables for future reference.
 save([num2str(init1) '_' num2str(st_ppm) '_ppm_' num2str(reg_weight) '_regF_variables.mat' ])
