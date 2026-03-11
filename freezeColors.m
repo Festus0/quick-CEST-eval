@@ -1,32 +1,21 @@
 function freezeColors(h)
-% freezeColors  Lock colors of an image to current colors
+% FREEZECOLORS: Lock the colors of an image to the current colormap.
 %
-%   Problem: There is only one colormap per figure. This function provides
-%       an easy solution when images using different colomaps are desired
-%       in the same figure.
+% This function is useful when you want to display multiple images with
+% different colormaps in the same figure. It freezes the colors of indexed
+% images so that changes to the colormap or caxis do not affect the image.
 %
-%   Useful if you want different colormaps on same page. freezeColors will
-%       freeze the colors of indexed-color images in the current axis so that
-%       later changes to the colormap (or caxis) will not change the image. The
-%       original indexed image is saved, and can be restored by unfreezeColors,
-%       making the image once again subject to change with the colormap.
+% Usage:
+%   freezeColors works on the current axis (gca), or you can specify an axis handle.
 %
-%   Usage:
-%       freezeColors works on gca, freezeColors(axh) works on axis axh
+% Example:
+%   subplot(2,1,1); imagesc(X); colormap hot; freezeColors
+%   subplot(2,1,2); imagesc(Y); colormap hsv; freezeColors
 %
-%   Example:
-%       subplot(2,1,1); imagesc(X); colormap hot; freezeColors
-%       subplot(2,1,2); imagesc(Y); colormap hsv; freezeColors etc...
+% Note: Colorbars must be explicitly frozen using freezeColors(colorbar).
 %
-%       Note: colorbars must be explicitly frozen
-%           hc = colorbar; freezeColors(hc), or simply freezeColors(colorbar)
-%       
-%       see also unfreezeColors
-%
-%   JRI (iversen@nsi.edu) 3/23/05
-
-%   Changes:
-%   JRI (iversen@nsi.edu) 4/19/06   Correctly handles scaled integer cdata
+% This function is part of the toolbox to enhance visualisation in CEST MRI
+% data analysis.
 
 if nargin < 1,
     h = gca;

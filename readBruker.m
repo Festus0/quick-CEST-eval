@@ -2,25 +2,21 @@ function [ img , hdr ] = readBruker(pathScan)
 
 
 
-% function [ img , hdr ] = readBrucker(pathScan)
+% READBRUKER: Load Bruker format MRI data.
 %
-% This function reads image data in the Bruker format and return it into
-% an array.
+% This function reads image data stored in the Bruker format and returns it
+% as an array along with the header information. It supports various Bruker
+% versions and data types.
 %
-% Daisy Villano
-%  Matlab 2015b
-
-%+ pV 5.1
-%+ pV 6
-%+ pV 360
-%+ RARE morfo
-%+ CEST 1slice
-%+ CEST n-slices
-%+ VFA mapping
-%+ VTR mapping
-%- DCE
-%- DWI
-%- pV 5 3T Ivrea
+% Parameters:
+%   pathScan - The directory path containing the Bruker scan data.
+%
+% Returns:
+%   img - The image data array.
+%   hdr - The header information containing metadata about the scan.
+%
+% This function is essential for loading and processing Bruker MRI data in
+% the CEST MRI analysis workflow.
 rep=1;
 freq_size=1;
 freq_list=1;

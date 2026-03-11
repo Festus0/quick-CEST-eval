@@ -1,6 +1,14 @@
-%authors: Dario Longo Daisy Villano
-%Created: 15/6/2012
-%Modified: 11/05/2021
+% Authors: Dario Longo, Daisy Villano
+% Created: 15/06/2012
+% Modified: 11/05/2021
+%
+% This script is the main analysis tool for CEST MRI data. It guides the user
+% through the process of loading data, selecting parameters, and visualising
+% results. The script is interactive and requires user input at various stages.
+%
+% Future improvements could include modularising the script into separate
+% functions for data loading, processing, and visualisation to enhance
+% maintainability and readability.
 
 
 clear all;

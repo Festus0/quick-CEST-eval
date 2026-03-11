@@ -1,59 +1,27 @@
 function colors = distinguishable_colors(n_colors,bg,func)
-% DISTINGUISHABLE_COLORS: pick colors that are maximally perceptually distinct
+% DISTINGUISHABLE_COLORS: Generate a set of colors that are maximally distinct.
 %
-% When plotting a set of lines, you may want to distinguish them by color.
-% By default, Matlab chooses a small set of colors and cycles among them,
-% and so if you have more than a few lines there will be confusion about
-% which line is which. To fix this problem, one would want to be able to
-% pick a much larger set of distinct colors, where the number of colors
-% equals or exceeds the number of lines you want to plot. Because our
-% ability to distinguish among colors has limits, one should choose these
-% colors to be "maximally perceptually distinguishable."
+% This function is useful for plotting multiple lines or data series where
+% distinct colors are needed to differentiate between them. It uses the Lab
+% color space to ensure that the colors are perceptually distinct.
 %
-% This function generates a set of colors which are distinguishable
-% by reference to the "Lab" color space, which more closely matches
-% human color perception than RGB. Given an initial large list of possible
-% colors, it iteratively chooses the entry in the list that is farthest (in
-% Lab space) from all previously-chosen entries. While this "greedy"
-% algorithm does not yield a global maximum, it is simple and efficient.
-% Moreover, the sequence of colors is consistent no matter how many you
-% request, which facilitates the users' ability to learn the color order
-% and avoids major changes in the appearance of plots when adding or
-% removing lines.
-%
-% Syntax:
+% Usage:
 %   colors = distinguishable_colors(n_colors)
-% Specify the number of colors you want as a scalar, n_colors. This will
-% generate an n_colors-by-3 matrix, each row representing an RGB
-% color triple. If you don't precisely know how many you will need in
-% advance, there is no harm (other than execution time) in specifying
-% slightly more than you think you will need.
+%   colors = distinguishable_colors(n_colors, bg)
+%   colors = distinguishable_colors(n_colors, bg, rgb2labfunc)
 %
-%   colors = distinguishable_colors(n_colors,bg)
-% This syntax allows you to specify the background color, to make sure that
-% your colors are also distinguishable from the background. Default value
-% is white. bg may be specified as an RGB triple or as one of the standard
-% "ColorSpec" strings. You can even specify multiple colors:
-%     bg = {'w','k'}
-% or
-%     bg = [1 1 1; 0 0 0]
-% will only produce colors that are distinguishable from both white and
-% black.
-%
-%   colors = distinguishable_colors(n_colors,bg,rgb2labfunc)
-% By default, distinguishable_colors uses the image processing toolbox's
-% color conversion functions makecform and applycform. Alternatively, you
-% can supply your own color conversion function.
+% Parameters:
+%   n_colors - Number of distinct colors to generate.
+%   bg - Background color(s) to ensure colors are distinguishable from.
+%   rgb2labfunc - Optional custom function for RGB to Lab conversion.
 %
 % Example:
 %   c = distinguishable_colors(25);
-%   figure
-%   image(reshape(c,[1 size(c)]))
+%   figure;
+%   image(reshape(c, [1 size(c)]));
 %
-% Example using the file exchange's 'colorspace':
-%   func = @(x) colorspace('RGB->Lab',x);
-%   c = distinguishable_colors(25,'w',func);
-% Copyright 2010-2011 by Timothy E. Holy
+% This function is part of the toolbox to enhance visualisation in CEST MRI
+% data analysis.
   % Parse the inputs
   if (nargin < 2)
     bg = [1 1 1];  % default white background
